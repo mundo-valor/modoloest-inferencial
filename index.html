@@ -562,7 +562,10 @@
                                 </div>
                                 <div class="grid grid-cols-2 py-0.5 text-slate-600">
                                     <span>Outliers del Modelo:</span>
-                                    <strong class="text-right font-mono-code" id="panel_outliers">0 (0,00%)</strong>
+                                    <strong class="text-right font-mono-code text-rose-700" id="panel_outliers">0 (0,00%)</strong>
+                                </div>
+                                <div class="py-1 px-2 bg-rose-50/70 border border-rose-200/80 rounded-lg text-[10px] text-slate-700 font-mono-code" id="panel_outliers_detalle">
+                                    Observaciones atípicas (|e_std| &gt; 2,00): <span id="panel_outliers_ids" class="font-bold text-rose-800">Ninguna</span>
                                 </div>
                                 <div class="grid grid-cols-2 py-0.5 text-slate-600">
                                     <span>Criterio AIC / SC:</span>
@@ -1850,7 +1853,25 @@
             document.getElementById('panel_norm_164s').textContent = `${formatNum(res.normBands.b2, 2)}%`;
             document.getElementById('panel_norm_196s').textContent = `${formatNum(res.normBands.b3, 2)}%`;
             document.getElementById('panel_se').textContent = formatNum(res.seModel, 2);
-            document.getElementById('panel_outliers').textContent = `${res.outliersIndices.length} (${formatNum((res.outliersIndices.length / res.n) * 100, 2)}%)`;
+            const outCount = res.outliersIndices.length;
+            const outPct = res.n > 0 ? (outCount / res.n) * 100 : 0;
+            const elPanelOut = document.getElementById('panel_outliers');
+            if (elPanelOut) {
+                elPanelOut.textContent = `${outCount} (${formatNum(outPct, 2)}%)`;
+                elPanelOut.className = outCount > 0 ? 'text-right font-mono-code font-bold text-rose-700' : 'text-right font-mono-code font-bold text-emerald-700';
+            }
+            const elPanelOutIds = document.getElementById('panel_outliers_ids');
+            if (elPanelOutIds) {
+                if (outCount > 0) {
+                    const idLabels = res.outliersIndices.map(idx => {
+                        const rowObj = rawMasterData[idx];
+                        return rowObj && rowObj._id !== undefined ? `#${rowObj._id}` : `#${idx + 1}`;
+                    });
+                    elPanelOutIds.textContent = idLabels.join(', ');
+                } else {
+                    elPanelOutIds.textContent = 'Ninguna';
+                }
+            }
             document.getElementById('panel_aic_sc').textContent = `${formatNum(res.AIC, 2)} / ${formatNum(res.SC, 2)}`;
 
             let eq = `${res.transfDep === 'ln' ? 'ln(Y)' : (res.transfDep === 'inv' ? '1/Y' : (res.transfDep === 'sqrt' ? '√Y' : 'Y'))} = ${formatNum(res.Beta[0][0], 2)}`;
@@ -2457,6 +2478,10 @@
             activeModelResult = null;
             document.getElementById('datasetName').textContent = 'Ninguno';
             document.getElementById('dataCountBadge').textContent = '0 / 0 activos';
+            const elOutReset = document.getElementById('panel_outliers');
+            if (elOutReset) elOutReset.textContent = '0 (0,00%)';
+            const elOutIdsReset = document.getElementById('panel_outliers_ids');
+            if (elOutIdsReset) elOutIdsReset.textContent = 'Ninguna';
             document.getElementById('selectDepVar').innerHTML = '<option value="">Seleccionar...</option>';
             document.getElementById('independentVarsContainer').innerHTML = '<p class="text-slate-400 italic text-[11px] col-span-2">Cargue datos para configurar variables.</p>';
             document.getElementById('resultsWrapper').classList.add('hidden');
